@@ -12,7 +12,7 @@ const Biblioteca = () => {
   }, [navigate]);
 
   const cargarBiblioteca = async (token) => {
-    const res = await fetch("/api/juegos/biblioteca", {
+    const res = await fetch(`${API_URL}/api/juegos/biblioteca`, {
       headers: { "x-auth-token": token },
     });
     const data = await res.json();
@@ -21,7 +21,7 @@ const Biblioteca = () => {
 
   const actualizarEstado = async (juegoId, nuevoEstado) => {
     const token = localStorage.getItem("token");
-    await fetch("/api/juegos/progreso", {
+    await fetch(`${API_URL}/api/juegos/progreso`, {
       method: "PUT",
       headers: { "Content-Type": "application/json", "x-auth-token": token },
       body: JSON.stringify({ juegoId, estado: nuevoEstado }),
@@ -31,7 +31,7 @@ const Biblioteca = () => {
 
   const actualizarHoras = async (juegoId, estadoActual, horas) => {
     const token = localStorage.getItem("token");
-    await fetch("/api/juegos/progreso", {
+    await fetch(`${API_URL}/api/juegos/progreso`, {
       method: "PUT",
       headers: { "Content-Type": "application/json", "x-auth-token": token },
       body: JSON.stringify({

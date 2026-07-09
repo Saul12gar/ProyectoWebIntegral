@@ -15,7 +15,7 @@ const ForoJuego = () => {
 
   const cargarComentarios = async (token) => {
     try {
-      const res = await fetch(`/api/foro/${apiId}`, {
+      const res = await fetch(`${API_URL}/api/foro/${apiId}`, {
         headers: { "x-auth-token": token },
       });
       const data = await res.json();
@@ -30,7 +30,7 @@ const ForoJuego = () => {
     const token = localStorage.getItem("token");
 
     try {
-      const res = await fetch(`/api/foro/${apiId}`, {
+      const res = await fetch(`${API_URL}/api/foro/${apiId}`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-auth-token": token },
         body: JSON.stringify({ texto: nuevoMensaje }),

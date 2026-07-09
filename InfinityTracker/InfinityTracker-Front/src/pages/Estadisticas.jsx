@@ -14,7 +14,7 @@ const Estadisticas = () => {
   const cargarEstadisticas = async (token) => {
     try {
       // Consumiendo nuestra propia API analítica
-      const res = await fetch("/api/estadisticas/resumen", {
+      const res = await fetch(`${API_URL}/api/estadisticas/resumen`, {
         headers: { "x-auth-token": token },
       });
       const data = await res.json();

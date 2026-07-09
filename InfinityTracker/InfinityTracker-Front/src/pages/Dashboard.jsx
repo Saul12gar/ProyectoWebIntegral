@@ -1,6 +1,8 @@
 import { useNavigate, Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 
+const API_URL = import.meta.env.VITE_API_URL || "";
+
 const Dashboard = () => {
   const navigate = useNavigate();
   const [juegos, setJuegos] = useState([]);
@@ -18,7 +20,7 @@ const Dashboard = () => {
   const cargarCatalogo = async (token, isInitialLoad = false) => {
     if (isInitialLoad) setCargando(true); // Solo carga si es la primera vez
     try {
-      const res = await fetch("/api/juegos", {
+      const res = await fetch(`${API_URL}/api/juegos`, {
         headers: { "x-auth-token": token },
       });
       const data = await res.json();
@@ -33,7 +35,7 @@ const Dashboard = () => {
   // 3. Al agregar a la biblioteca, no pasamos nada (o pasamos false)
   const agregarABiblioteca = async (juego) => {
     const token = localStorage.getItem("token");
-    await fetch("/api/juegos/agregar", {
+    await fetch(`${API_URL}/api/juegos/agregar`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-auth-token": token },
       body: JSON.stringify(juego),

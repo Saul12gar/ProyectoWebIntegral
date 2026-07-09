@@ -20,6 +20,8 @@ mongoose
 // Definición de Rutas
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/juegos', require('./routes/juegos')); 
+app.use("/api/foro", require("./routes/foro"));
+app.use("/api/estadisticas", require("./routes/estadisticas"));
 
 // Arrancar el servidor
 const PORT = process.env.PORT || 5000;
