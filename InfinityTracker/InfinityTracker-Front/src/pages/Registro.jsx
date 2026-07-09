@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 
 const API_URL = import.meta.env.VITE_API_URL || "";
+
 const Registro = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -33,30 +34,33 @@ const Registro = () => {
   };
 
   return (
-  <div className="auth-container">
-    <h2>Ingresar a InfinityTracker</h2>
-    {error && <p style={{ color: 'red', marginBottom: '1rem' }}>{error}</p>}
-    
-    <form onSubmit={handleLogin} className="form-group">
-      <input 
-        type="email" 
-        placeholder="Correo Electrónico" 
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        required
-      />
-      <input 
-        type="password" 
-        placeholder="Contraseña" 
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        required
-      />
-      <button type="submit">Iniciar Sesión</button>
-    </form>
-    <p>¿No tienes cuenta? <Link to="/registro">Regístrate aquí</Link></p>
-  </div>
-);
+    <div className="auth-container">
+      <h2>Crear cuenta en InfinityTracker</h2>
+      {error && <p style={{ color: "red", marginBottom: "1rem" }}>{error}</p>}
+
+      {/* ¡AQUÍ ESTÁ LA MAGIA CORREGIDA! */}
+      <form onSubmit={handleRegistro} className="form-group">
+        <input
+          type="email"
+          placeholder="Correo Electrónico"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+        <input
+          type="password"
+          placeholder="Contraseña"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
+        <button type="submit">Registrarse</button>
+      </form>
+      <p>
+        ¿Ya tienes cuenta? <Link to="/login">Inicia sesión aquí</Link>
+      </p>
+    </div>
+  );
 };
 
 export default Registro;
