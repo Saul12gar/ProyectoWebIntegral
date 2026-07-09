@@ -1,6 +1,7 @@
 import { useNavigate, Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 
+const API_URL = import.meta.env.VITE_API_URL || "";
 const Biblioteca = () => {
   const navigate = useNavigate();
   const [miBiblioteca, setMiBiblioteca] = useState([]);

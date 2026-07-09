@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-
+const API_URL = import.meta.env.VITE_API_URL || "";
 const ForoJuego = () => {
   const { apiId, titulo } = useParams(); // Obtenemos los datos de la URL
   const navigate = useNavigate();
