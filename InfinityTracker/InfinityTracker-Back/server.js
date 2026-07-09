@@ -8,6 +8,8 @@ const app = express();
 // Middlewares
 app.use(cors());
 app.use(express.json());
+app.use("/api/foro", require("./routes/foro"));
+app.use("/api/estadisticas", require("./routes/estadisticas"));
 
 // Conexión a MongoDB
 mongoose

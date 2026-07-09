@@ -1,6 +1,5 @@
 const mongoose = require("mongoose");
 
-// Aquí es donde definimos "entradaSchema"
 const entradaSchema = new mongoose.Schema({
   usuario: {
     type: mongoose.Schema.Types.ObjectId,
@@ -13,8 +12,8 @@ const entradaSchema = new mongoose.Schema({
     enum: ["Pendiente", "Jugando", "Completado", "Abandonado"],
     default: "Pendiente",
   },
+  horasCompletado: { type: Number, default: 0 }, // NUEVO CAMPO (RF-04)
   fechaActualizacion: { type: Date, default: Date.now },
 });
 
-// Y aquí abajo lo utilizamos
 module.exports = mongoose.model("EntradaCatalogo", entradaSchema);

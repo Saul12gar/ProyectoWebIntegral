@@ -1,94 +1,127 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
-const Juego = require('../models/Juego');
-const EntradaCatalogo = require('../models/EntradaCatalogo');
-const auth = require('../middleware/auth');
+const Juego = require("../models/Juego");
+const EntradaCatalogo = require("../models/EntradaCatalogo");
+const auth = require("../middleware/auth");
 
-// 1. Obtener Catálogo General DESDE RAWG
+// 1. Obtener Catálogo General DESDE CheapShark
+// 1. Obtener Catálogo General DESDE CheapShark (Masivo)
 router.get('/', auth, async (req, res) => {
   try {
-    // Llamada a la API de RAWG (trae 20 juegos populares por defecto)
-    const rawgRes = await fetch(`https://api.rawg.io/api/games?key=${process.env.RAWG_API_KEY}&page_size=20`);
-    const rawgData = await rawgRes.json();
+    // CheapShark limita a 60 juegos por página.
+    // Vamos a pedir las páginas 0, 1, 2 y 3 al mismo tiempo para traer hasta 240 ofertas de golpe.
+    const paginas = [0, 1, 2, 3];
+    
+    // Disparamos todas las peticiones en paralelo para no hacer esperar al usuario
+    const peticiones = paginas.map(page =>
+      fetch(`https://www.cheapshark.com/api/1.0/deals?storeID=1&sortBy=Deal%20Rating&pageSize=60&pageNumber=${page}`)
+        .then(res => res.json())
+    );
 
-    // Consultamos tu biblioteca local para saber qué juegos ya agregaste
+    // Esperamos a que todas las páginas terminen de descargar
+    const resultadosMultiples = await Promise.all(peticiones);
+
+    // Unimos los 4 arreglos de páginas en una sola lista gigante
+    const csData = resultadosMultiples.flat();
+
+    // Consultamos tu biblioteca local para bloquear el botón de los que ya tienes
     const progresos = await EntradaCatalogo.find({ usuario: req.usuario.id }).populate('juego');
-    const juegosEnBiblioteca = progresos.map(p => p.juego.rawgId);
+    const juegosEnBiblioteca = progresos
+      .filter(p => p.juego !== null) 
+      .map(p => p.juego.apiId);
 
-    // Formateamos los datos de RAWG para el Frontend
-    const catalogo = rawgData.results.map(game => {
-      return {
-        rawgId: game.id,
-        titulo: game.name,
-        portadaUrl: game.background_image,
-        genero: game.genres.map(g => g.name).join(', '),
-        plataforma: game.platforms.map(p => p.platform.name).join(', '),
-        enBiblioteca: juegosEnBiblioteca.includes(game.id)
-      };
+    // Formateamos los datos. 
+    // Usamos un Set para asegurar que no haya juegos repetidos en nuestra lista final.
+    const juegosUnicos = [];
+    const idsProcesados = new Set();
+
+    csData.forEach(deal => {
+      if (!idsProcesados.has(deal.gameID)) {
+        idsProcesados.add(deal.gameID);
+        juegosUnicos.push({
+          apiId: deal.gameID,
+          titulo: deal.title,
+          portadaUrl: deal.thumb,
+          genero: 'N/A', 
+          plataforma: 'PC', 
+          enBiblioteca: juegosEnBiblioteca.includes(deal.gameID)
+        });
+      }
     });
 
-    res.json(catalogo);
+    res.json(juegosUnicos);
   } catch (error) {
-    console.error("Error con RAWG:", error);
-    res.status(500).send('Error obteniendo catálogo de RAWG');
+    console.error("Error con CheapShark:", error);
+    res.status(500).send('Error obteniendo catálogo masivo de CheapShark');
   }
 });
 
-// 2. Obtener Mi Biblioteca Personal (Igual que antes)
-router.get('/biblioteca', auth, async (req, res) => {
+// 2. Obtener Mi Biblioteca Personal (Sin cambios lógicos)
+router.get("/biblioteca", auth, async (req, res) => {
   try {
-    const miBiblioteca = await EntradaCatalogo.find({ usuario: req.usuario.id }).populate('juego');
+    const miBiblioteca = await EntradaCatalogo.find({
+      usuario: req.usuario.id,
+    }).populate("juego");
     res.json(miBiblioteca);
   } catch (error) {
-    res.status(500).send('Error obteniendo biblioteca');
+    res.status(500).send("Error obteniendo biblioteca");
   }
 });
 
-// 3. Agregar un juego de RAWG a Mi Biblioteca (Enfoque híbrido)
-router.post('/agregar', auth, async (req, res) => {
+// 3. Agregar un juego a Mi Biblioteca
+router.post("/agregar", auth, async (req, res) => {
   try {
-    const { rawgId, titulo, genero, plataforma, portadaUrl } = req.body;
+    const { apiId, titulo, genero, plataforma, portadaUrl } = req.body;
 
-    // A. Revisar si alguien más ya había guardado este juego de RAWG en tu BD local
-    let juegoLocal = await Juego.findOne({ rawgId });
+    // A. Revisar si alguien más ya había guardado este juego localmente
+    let juegoLocal = await Juego.findOne({ apiId });
     if (!juegoLocal) {
-      // Si no existe, lo creamos en MongoDB
-      juegoLocal = new Juego({ rawgId, titulo, genero, plataforma, portadaUrl });
+      juegoLocal = new Juego({ apiId, titulo, genero, plataforma, portadaUrl });
       await juegoLocal.save();
     }
 
     // B. Revisar si el usuario actual ya lo tiene en su biblioteca
-    let entrada = await EntradaCatalogo.findOne({ usuario: req.usuario.id, juego: juegoLocal._id });
+    let entrada = await EntradaCatalogo.findOne({
+      usuario: req.usuario.id,
+      juego: juegoLocal._id,
+    });
     if (entrada) {
-      return res.status(400).json({ msg: 'El juego ya está en tu biblioteca' });
+      return res.status(400).json({ msg: "El juego ya está en tu biblioteca" });
     }
 
-    // C. Crear la relación Usuario <-> Juego
-    entrada = new EntradaCatalogo({ 
-      usuario: req.usuario.id, 
-      juego: juegoLocal._id, 
-      estado: 'Pendiente'
+    // C. Crear la relación
+    entrada = new EntradaCatalogo({
+      usuario: req.usuario.id,
+      juego: juegoLocal._id,
+      estado: "Pendiente",
     });
-    
+
     await entrada.save();
     res.json(entrada);
   } catch (error) {
     console.error("Error agregando:", error);
-    res.status(500).send('Error al agregar a la biblioteca');
+    res.status(500).send("Error al agregar a la biblioteca");
   }
 });
 
-// 4. Actualizar el progreso (Igual que antes)
+// 4. Actualizar el progreso y las horas 
 router.put('/progreso', auth, async (req, res) => {
   try {
-    const { juegoId, estado } = req.body;
+    const { juegoId, estado, horasCompletado } = req.body;
     let entrada = await EntradaCatalogo.findOne({ usuario: req.usuario.id, juego: juegoId });
 
-    if (!entrada) return res.status(404).json({ msg: 'Juego no encontrado' });
+    if (!entrada) return res.status(404).json({ msg: 'Juego no encontrado en tu biblioteca' });
 
-    entrada.estado = estado;
+    if (estado) entrada.estado = estado;
+    
+    // Si envían horas y el juego está completado, las guardamos
+    if (horasCompletado !== undefined) {
+      entrada.horasCompletado = horasCompletado;
+    }
+
     entrada.fechaActualizacion = Date.now();
     await entrada.save();
+
     res.json(entrada);
   } catch (error) {
     res.status(500).send('Error actualizando progreso');

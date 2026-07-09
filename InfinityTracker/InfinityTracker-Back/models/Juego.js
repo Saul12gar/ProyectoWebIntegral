@@ -1,11 +1,11 @@
-const mongoose = require('mongoose');
+const mongoose = require("mongoose");
 
 const juegoSchema = new mongoose.Schema({
-  rawgId: { type: Number, required: true, unique: true }, // ID numérico de RAWG
+  apiId: { type: String, required: true, unique: true }, // ID que nos dará CheapShark
   titulo: { type: String, required: true },
-  genero: { type: String },
-  plataforma: { type: String },
-  portadaUrl: { type: String } // Imagen oficial del juego
+  genero: { type: String, default: "N/A" },
+  plataforma: { type: String, default: "PC" },
+  portadaUrl: { type: String },
 });
 
-module.exports = mongoose.model('Juego', juegoSchema);
+module.exports = mongoose.model("Juego", juegoSchema);
